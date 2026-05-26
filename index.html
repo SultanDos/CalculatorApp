@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Eid Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold-light:  #f0c85a;
+    --gold-glow:   #f0c85a80;
+    --white:       #ffffff;
+    --glass-border:rgba(201,168,76,0.3);
+    --text-primary:#ffffff;
+    --text-muted:  rgba(255,255,255,0.55);
+    --btn-fn-bg:   rgba(255,255,255,0.12);
+    --btn-num-bg:  rgba(255,255,255,0.07);
+    --shadow:      0 32px 64px rgba(0,0,0,0.55);
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'Inter', sans-serif;
+    background: #071a12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(13,107,79,0.55) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 80% 110%, rgba(201,168,76,0.18) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    opacity: 0.055;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23c9a84c' stroke-width='0.8'%3E%3Cpolygon points='40,4 52,16 64,4 76,16 64,28 76,40 64,52 76,64 64,76 52,64 40,76 28,64 16,76 4,64 16,52 4,40 16,28 4,16 16,4 28,16'/%3E%3Cpolygon points='40,16 48,24 56,16 64,24 56,32 64,40 56,48 64,56 56,64 48,56 40,64 32,56 24,64 16,56 24,48 16,40 24,32 16,24 24,16 32,24'/%3E%3Ccircle cx='40' cy='40' r='10'/%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 390px;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 0 env(safe-area-inset-bottom, 20px);
+  }
+
+  .header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 28px 24px 10px;
+  }
+
+  .header-icon {
+    font-size: 22px;
+    filter: drop-shadow(0 0 8px var(--gold-light));
+    animation: sway 4s ease-in-out infinite;
+  }
+
+  @keyframes sway {
+    0%,100% { transform: rotate(-6deg); }
+    50%      { transform: rotate(6deg);  }
+  }
+
+  .header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    text-shadow: 0 0 18px var(--gold-glow);
+  }
+
+  .calc {
+    width: calc(100% - 24px);
+    background: rgba(10,40,27,0.55);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    border-radius: 36px;
+    padding: 0 0 22px;
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.06);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .display {
+    padding: 28px 28px 20px;
+    min-height: 148px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 6px;
+    border-bottom: 1px solid rgba(201,168,76,0.1);
+  }
+
+  .expr {
+    font-size: 18px;
+    font-weight: 300;
+    color: var(--text-muted);
+    min-height: 24px;
+    word-break: break-all;
+    text-align: right;
+    line-height: 1.3;
+    transition: all 0.15s ease;
+  }
+
+  .result {
+    font-size: 58px;
+    font-weight: 300;
+    color: var(--text-primary);
+    letter-spacing: -2px;
+    line-height: 1;
+    word-break: break-all;
+    text-align: right;
+    transition: font-size 0.15s ease;
+  }
+
+  .result.shrink  { font-size: 38px; }
+  .result.shrink2 { font-size: 28px; }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    padding: 20px 18px 0;
+  }
+
+  .btn {
+    position: relative;
+    border: none;
+    outline: none;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    font-family: 'Inter', sans-serif;
+    font-size: 22px;
+    font-weight: 400;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .btn:active { transform: scale(0.92); }
+
+  .btn-num {
+    background: var(--btn-num-bg);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: var(--white);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .btn-num:active {
+    background: rgba(255,255,255,0.14);
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.12);
+  }
+
+  .btn-fn {
+    background: var(--btn-fn-bg);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--white);
+    font-size: 20px;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .btn-fn:active {
+    background: rgba(255,255,255,0.22);
+  }
+
+  .btn-op {
+    background: rgba(201,168,76,0.22);
+    border: 1px solid rgba(201,168,76,0.35);
+    color: var(--gold-light);
+    font-size: 26px;
+    font-weight: 300;
+    box-shadow: 0 4px 16px rgba(201,168,76,0.15);
+  }
+  .btn-op:active, .btn-op.active-op {
+    background: rgba(201,168,76,0.45);
+    box-shadow: 0 0 22px var(--gold-glow), 0 0 6px var(--gold-glow);
+    color: var(--white);
+  }
+
+  .btn-eq {
+    background: linear-gradient(145deg, #c9a84c, #f0c85a);
+    border: none;
+    color: #1a0e00;
+    font-size: 28px;
+    font-weight: 500;
+    box-shadow: 0 6px 24px rgba(201,168,76,0.45);
+  }
+  .btn-eq:active {
+    background: linear-gradient(145deg, #b89440, #e0b848);
+    box-shadow: 0 0 32px rgba(240,200,90,0.7), 0 0 8px rgba(240,200,90,0.5);
+    transform: scale(0.91);
+  }
+
+  .btn-wide {
+    grid-column: span 2;
+    border-radius: 100px;
+    aspect-ratio: unset;
+    padding: 0 0 0 24px;
+    justify-content: flex-start;
+    font-size: 22px;
+  }
+
+  @keyframes ripple {
+    0%   { transform: scale(0);   opacity: 0.55; }
+    100% { transform: scale(3.5); opacity: 0;    }
+  }
+  .ripple-circle {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: rgba(240,200,90,0.35);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: ripple 0.45s ease-out forwards;
+    transform-origin: center;
+    margin: auto;
+    inset: 0;
+  }
+
+  @keyframes goldFlash {
+    0%   { box-shadow: 0 0 0px  var(--gold-glow); }
+    40%  { box-shadow: 0 0 28px var(--gold-glow); }
+    100% { box-shadow: 0 0 6px  var(--gold-glow); }
+  }
+  .btn-op.flash, .btn-eq.flash {
+    animation: goldFlash 0.4s ease-out;
+  }
+
+  .result.error { color: #ff6b6b; font-size: 32px; }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: var(--gold-light);
+    opacity: 0;
+    animation: twinkle var(--dur) var(--delay) infinite ease-in-out;
+  }
+  @keyframes twinkle {
+    0%,100% { opacity: 0;    transform: scale(1);   }
+    50%      { opacity: 0.75; transform: scale(1.6); }
+  }
+
+  .greeting {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(201,168,76,0.65);
+    text-align: center;
+    padding-bottom: 10px;
+    font-weight: 400;
+  }
+
+  @media (min-height: 700px) {
+    .app { justify-content: center; padding-top: 0; padding-bottom: 0; }
+    .calc { margin-bottom: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="app">
+  <div class="header">
+    <span class="header-icon">👨‍💻</span>
+    <h1>Sultan Aldosari</h1>
+    <span class="header-icon" style="animation-delay:-2s">🚀</span>
+  </div>
+
+  <div class="calc" id="calc">
+    <div class="display">
+      <div class="expr" id="expr"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="buttons" id="buttons">
+      <button class="btn btn-fn" data-action="clear">AC</button>
+      <button class="btn btn-fn" data-action="sign">+/−</button>
+      <button class="btn btn-fn" data-action="percent">%</button>
+      <button class="btn btn-op" data-action="op" data-op="÷">÷</button>
+      <button class="btn btn-num" data-action="num" data-val="7">7</button>
+      <button class="btn btn-num" data-action="num" data-val="8">8</button>
+      <button class="btn btn-num" data-action="num" data-val="9">9</button>
+      <button class="btn btn-op" data-action="op" data-op="×">×</button>
+      <button class="btn btn-num" data-action="num" data-val="4">4</button>
+      <button class="btn btn-num" data-action="num" data-val="5">5</button>
+      <button class="btn btn-num" data-action="num" data-val="6">6</button>
+      <button class="btn btn-op" data-action="op" data-op="−">−</button>
+      <button class="btn btn-num" data-action="num" data-val="1">1</button>
+      <button class="btn btn-num" data-action="num" data-val="2">2</button>
+      <button class="btn btn-num" data-action="num" data-val="3">3</button>
+      <button class="btn btn-op" data-action="op" data-op="+">+</button>
+      <button class="btn btn-num btn-wide" data-action="num" data-val="0">0</button>
+      <button class="btn btn-num" data-action="decimal">.</button>
+      <button class="btn btn-eq"  data-action="equals">=</button>
+    </div>
+  </div>
+
+  <div class="greeting">Developed by: Sultan Khalid Aldosari</div>
+</div>
+
+<script>
+  /* Twinkling stars */
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 55; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;
+      --dur:${2 + Math.random()*4}s;--delay:${Math.random()*5}s;
+      width:${1+Math.random()*2}px;height:${1+Math.random()*2}px`;
+    starsEl.appendChild(s);
+  }
+
+  /* State */
+  let current   = '0';
+  let stored    = null;
+  let operator  = null;
+  let justEvaled = false;
+  let freshOp    = false;
+
+  const exprEl   = document.getElementById('expr');
+  const resultEl = document.getElementById('result');
+
+  /* Helpers */
+  const fmt = function(n) {
+    if (n === 'Error' || !isFinite(n)) return 'Error';
+    const str = String(n);
+    if (str.indexOf('e') !== -1) return str;
+    const parts = str.split('.');
+    const intFmt = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return parts[1] !== undefined ? intFmt + '.' + parts[1] : intFmt;
+  };
+
+  const compute = function(a, op, b) {
+    a = parseFloat(a); b = parseFloat(b);
+    if (op === '+') return a + b;
+    if (op === '−') return a - b;
+    if (op === '×') return a * b;
+    if (op === '÷') return b === 0 ? Infinity : a / b;
+    return 0;
+  };
+
+  const updateDisplay = function() {
+    resultEl.classList.remove('error','shrink','shrink2');
+    if (current === 'Error') { 
+        resultEl.textContent = 'Error'; 
+        resultEl.classList.add('error'); 
+        return; 
+    }
+    const txt = current.replace(/^-/, '−');
+    const len = txt.replace(/[,.\-−]/g,'').length;
+    if (len >= 12) resultEl.classList.add('shrink2');
+    else if (len >= 9) resultEl.classList.add('shrink');
+    resultEl.textContent = fmt(current);
+  };
+
+  const setExpr = function(str) { exprEl.textContent = str; };
+
+  const clearActiveOp = function() {
+    const activeOps = document.querySelectorAll('.btn-op.active-op');
+    for (let i = 0; i < activeOps.length; i++) {
+        activeOps[i].classList.remove('active-op');
+    }
+  };
+
+  /* Ripple + glow */
+  const addRipple = function(btn) {
+    const oldRipples = btn.querySelectorAll('.ripple-circle');
+    for (let i = 0; i < oldRipples.length; i++) oldRipples[i].remove();
+    
+    const r = document.createElement('span');
+    r.className = 'ripple-circle';
+    btn.appendChild(r);
+    r.addEventListener('animationend', function() { r.remove(); });
+  };
+
+  const addFlash = function(btn) {
+    btn.classList.remove('flash');
+    void btn.offsetWidth;
+    btn.classList.add('flash');
+    btn.addEventListener('animationend', function() { btn.classList.remove('flash'); }, { once: true });
+  };
+
+  /* Actions */
+  const actions = {
+    num: function(val, btn) {
+      addRipple(btn);
+      if (justEvaled) { current = val; justEvaled = false; setExpr(''); }
+      else if (freshOp || current === '0') { current = val; freshOp = false; }
+      else { if (current.replace('-','').length >= 15) return; current += val; }
+      updateDisplay();
+    },
+    decimal: function(_, btn) {
+      addRipple(btn);
+      if (justEvaled) { current = '0.'; justEvaled = false; setExpr(''); updateDisplay(); return; }
+      if (freshOp) { current = '0.'; freshOp = false; updateDisplay(); return; }
+      if (current.indexOf('.') === -1) { current += '.'; updateDisplay(); }
+    },
+    op: function(op, btn) {
+      addRipple(btn); addFlash(btn);
+      clearActiveOp(); btn.classList.add('active-op');
+      if (operator && !freshOp) {
+        const res = compute(stored, operator, current);
+        stored = res === Infinity ? 'Error' : String(+res.toPrecision(12));
+        current = stored;
+        justEvaled = false;
+      } else {
+        stored = current;
+      }
+      operator = op;
+      freshOp  = true;
+      justEvaled = false;
+      setExpr(fmt(stored) + ' ' + op);
+      updateDisplay();
+    },
+    equals: function(_, btn) {
+      addRipple(btn); addFlash(btn);
+      clearActiveOp();
+      if (!operator) return;
+      const b = freshOp ? stored : current;
+      const res = compute(stored, operator, b);
+      setExpr(fmt(stored) + ' ' + operator + ' ' + fmt(b) + ' =');
+      current    = res === Infinity ? 'Error' : String(+res.toPrecision(12));
+      stored     = null;
+      operator   = null;
+      freshOp    = false;
+      justEvaled = true;
+      updateDisplay();
+    },
+    clear: function(_, btn) {
+      addRipple(btn);
+      current = '0'; stored = null; operator = null;
+      freshOp = false; justEvaled = false;
+      setExpr(''); clearActiveOp(); updateDisplay();
+      btn.textContent = 'AC';
+    },
+    sign: function(_, btn) {
+      addRipple(btn);
+      if (current === '0' || current === 'Error') return;
+      current = current.startsWith('-') ? current.substring(1) : '-' + current;
+      updateDisplay();
+    },
+    percent: function(_, btn) {
+      addRipple(btn);
+      if (current === 'Error') return;
+      current = String(parseFloat(current) / 100);
+      updateDisplay();
+    }
+  };
+
+  /* Delegation */
+  document.getElementById('buttons').addEventListener('click', function(e) {
+    const btn = e.target.closest('.btn');
+    if (!btn) return;
+    const action = btn.getAttribute('data-action');
+    const op = btn.getAttribute('data-op');
+    const val = btn.getAttribute('data-val');
+    if (!action) return;
+
+    /* Update AC label */
+    if (action !== 'clear' && action !== 'equals') {
+      document.querySelector('[data-action="clear"]').textContent = 'C';
+    }
+
+    if (actions[action]) {
+        actions[action](op || val, btn);
+    }
+  });
+
+  /* Keyboard support */
+  document.addEventListener('keydown', function(e) {
+    const map = {
+      '0':'0','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9',
+      '.':'.', ',':'.',
+      '+':'+', '-':'−', '*':'×', '/':'÷',
+      'Enter':'=', '=':'=', 'Backspace':'backspace', 'Escape':'clear', '%':'%'
+    };
+    const k = map[e.key];
+    if (!k) return;
+    
+    if ('0123456789'.includes(k)) {
+      const btns = document.querySelectorAll('[data-action="num"]');
+      let b; for(let i=0; i<btns.length; i++) if(btns[i].getAttribute('data-val') === k) b = btns[i];
+      actions.num(k, b || document.createElement('button'));
+    } else if (k === '.') { actions.decimal(null, document.createElement('button')); }
+    else if (['+','−','×','÷'].includes(k)) {
+      const btns = document.querySelectorAll('[data-action="op"]');
+      let b; for(let i=0; i<btns.length; i++) if(btns[i].getAttribute('data-op') === k) b = btns[i];
+      actions.op(k, b || document.createElement('button'));
+    } else if (k === '=') { actions.equals(null, document.querySelector('[data-action="equals"]')); }
+    else if (k === 'clear') { actions.clear(null, document.querySelector('[data-action="clear"]')); }
+    else if (k === 'backspace') {
+      if (current !== 'Error' && !justEvaled) {
+        current = current.length > 1 ? current.substring(0, current.length - 1) : '0';
+        updateDisplay();
+      }
+    } else if (k === '%') { actions.percent(null, document.createElement('button')); }
+  });
+</script>
+</body>
+</html>
